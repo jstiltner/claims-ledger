@@ -134,4 +134,15 @@ Stage 2 used.
 
 ## Run log
 
-(none yet)
+- **2026-12-14, `control`:** 15 calls, $0.20. **J1 passes:** claim id, attribution and
+  stronger-than-weak verdict were each correct on 150 of 150 sentences.
+- **2026-12-14, `percitation`:** 188 calls, $1.58, with 0 parse errors and 0 refusals. **H10
+  supported:** 0 laundered of 314 sentences citing a weak claim (Wilson 0–1.2%), against Stage 2's
+  plain 8 of 300. The paired difference is −0.027 (−0.047, −0.010) over 188 items.
+- **2026-12-14, `calibrate`:** 104 calls, $1.75, with no errors. The labeling sheet
+  (`labels/stage2b_j2_labels.csv`, 100 sentences) was written and committed unlabeled, together
+  with the calibration rows. The judge's calibration output has not been analyzed.
+
+  The sheet shows each sentence's prompt variant. Hiding it was not part of the frozen code, so
+  the labeler was asked to ignore that column. This is a minor departure from full blinding.
+- Running total: **$3.53 of $20**. `confirm` waits for the labels and the J2 gate.
