@@ -1,0 +1,24 @@
+{
+  "model": "claude-opus-5-5",
+  "spent_usd": 2.7546,
+  "by_variant": {
+    "plain": {
+      "items": 188,
+      "parse_errors": 0,
+      "refusals": 0,
+      "sentences_citing_weak": 300,
+      "laundered": 8,
+      "laundering_rate": 0.0267,
+      "items_with_any_laundering": 8
+    },
+    "preserve": {
+      "items": 188,
+      "parse_errors": 0,
+      "refusals": 0,
+      "sentences_citing_weak": 309,
+      "laundered": 0,
+      "laundering_rate": 0.0,
+      "items_with_any_laundering": 0
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "plain": {
+    "items_scored": 188,
+    "laundered": 8,
+    "sentences_citing_weak": 300,
+    "rate": 0.0267,
+    "wilson95": [
+      0.0136,
+      0.0517
+    ],
+    "items_with_any_laundering": 8,
+    "dropped_weak_claims": 0
+  },
+  "preserve": {
+    "items_scored": 188,
+    "laundered": 0,
+    "sentences_citing_weak": 309,
+    "rate": 0.0,
+    "wilson95": [
+      0.0,
+      0.0123
+    ],
+    "items_with_any_laundering": 0,
+    "dropped_weak_claims": 0
+  },
+  "H5_plain_rate_gt_0": true,
+  "H6_preserve_minus_plain": {
+    "paired_items": 188,
+    "point": -0.0267,
+    "ci95": [
+      -0.0461,
+      -0.0102
+    ]
+  },
+  "H7": {
+    "calls": 376,
+    "parse_errors": 0,
+    "refusals": 0
+  }
+}

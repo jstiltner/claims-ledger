@@ -94,3 +94,6 @@ reported token usage at those prices. A live run stops before any call that coul
   for one-token probe calls on every other local key (arbiter, famfun, localbrushes,
   jasonstiltner2026). No result exists, nothing was scored, and the frozen protocol is unchanged.
   The runner now writes each row as it completes; that is a file-handling change only.
+- **2026-12-14, attempt 2.** Jason reloaded the account and the keys passed a one-token probe.
+  The run used the same research-loop key at the frozen settings. All 376 calls completed for
+  $2.75. Results are in `docs/stage2_results.md`.
