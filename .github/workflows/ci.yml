@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check . && mypy
+      - run: pytest -q
+      - name: Frozen instrument unchanged
+        run: python tools/verify.py
+      - name: Smoke re-derivation (20 held-out persons; not the reported result)
+        run: python -m sim.run --split heldout --limit 20 > /dev/null
+
+  reproduce:
+    # The full held-out run plus sweep, weekly and on demand. It re-derives the committed
+    # result from the frozen instrument; a mismatch fails the job.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python tools/verify.py
+      - run: python -m sim.run --split heldout --sweep --out /tmp/rederived.json
+      - run: python tools/compare_results.py /tmp/rederived.json
