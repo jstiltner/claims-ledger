@@ -42,3 +42,20 @@ jobs:
       - run: python tools/verify.py
       - run: python -m sim.run --split heldout --sweep --out /tmp/rederived.json
       - run: python tools/compare_results.py /tmp/rederived.json
+
+  reproduce-stage3:
+    # Same as above for Stage 3, from its tag.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stage3-v1
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python tools/verify.py
+      - run: python -m sim.stage3 --out /tmp/stage3.json
+      - run: python tools/compare_results.py /tmp/stage3.json results/stage3_heldout_2026-12-14.json

@@ -1,0 +1,5 @@
+ruleset 2026-12-14.2  stage3 digest 0900a32cf79a1930
+  sweep no_loop done
+  sweep conform_window_days=30 done
+  sweep conform_window_days=360 done
+  sweep p_conform_truth=0.5 done

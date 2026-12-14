@@ -21,7 +21,7 @@ The two headline results:
 ## What this claims
 
 1. The ledger implements Section X's properties as checked invariants
-   (`tests/`, 49 tests):
+   (`tests/`, 53 tests):
    - claims as first-class objects with source type, timestamps, evidence pointers and dispute
      history;
    - consolidation that cannot upgrade a source, checked per citation;
@@ -46,11 +46,12 @@ The two headline results:
 1. **That people behave like the simulation.** I wrote both the simulated world and the memory
    system. Conformity, drift, dispute and misreporting rates are all parameters I chose.
    Stage 1 shows the design does what it was built to do under the essay's assumptions.
-2. **That 0.25 is the right post-exposure weight.** It was set a priori and not tuned. A weight
-   that decays after exposure was not tested.
+2. **That 0.25 is the right post-exposure weight.** It was set a priori and not tuned. A
+   discount limited to a window after exposure was tested in Stage 3; a smooth decay was not.
 3. **That the discount only corrects for the reflexive loop.** The predicted loss at zero
-   behavioral conformity did not appear; the advantage shrank but stayed positive. The likely
-   reason, untested, is that the discount also corrects for noisy pluralities.
+   behavioral conformity did not appear; the advantage shrank but stayed positive. Stage 3
+   tested why: with no loop at all, the discount still helps, consistent with it also
+   correcting noisy pluralities (in simulation).
 4. **Anything about free-text summaries without source labels**, other models, other prompts, or
    real people's data. Stage 2 used one model at one effort level, on synthetic items that came
    with their labels.
@@ -60,11 +61,12 @@ The two headline results:
 
 | Command | Cost | What it does |
 |---|---|---|
-| `make test` | free | 49 unit and property tests, including the Stage 2 positive control against a fake model and a re-score of the committed Stage 2 outputs |
+| `make test` | free | 53 unit and property tests, including the Stage 2 positive control against a fake model and a re-score of the committed Stage 2 outputs |
 | `make verify` | free | re-derives the frozen Stage 1 digest (parameters, seeds and source hashes) and the ruleset digest; since the code moved on, it does this from a checkout of the `stage1-v1` tag |
 | `git checkout stage1-v1 && python -m sim.run --split heldout --sweep` | free, ~4 min | re-derives Stage 1 from its tag; CI does this weekly and compares the result to the committed JSON |
 | `python -m stage2.run --fake 0.3` | free | Stage 2 pipeline against a fake model that launders 30% (positive control) |
 | `python -m stage2.run --live --model claude-opus-5-5 --budget-usd 12` | about $3 | a new Stage 2 run. **This is not a reproduction:** model outputs vary. |
+| `git checkout stage3-v1 && python -m sim.stage3` | free, ~5 min | re-derives Stage 3; CI does this weekly |
 | `make claims` | free | checks that the numbers in this README match the committed results |
 
 Python 3.11+. `pip install -e ".[dev]"`, plus `".[stage2]"` for live runs.
@@ -79,6 +81,10 @@ Python 3.11+. `pip install -e ".[dev]"`, plus `".[stage2]"` for live runs.
 | `4846dcc` | Stage 2 analysis script, before any result was read |
 | `d395230` | failed Stage 2 attempt 1 (no credits) recorded |
 | `d731d56` | Stage 2 results (tag `stage2-v1`) |
+| `f92b3cf` | per-citation provenance; nothing published moved |
+| `41a3180` | Stage 2b harness and draft protocol (not run) |
+| `4bdafcc` | Stage 3 preregistration and freeze, before held-out |
+| (this) | Stage 3 results (tag `stage3-v1`) |
 
 ## After Stage 2: per-citation provenance
 
@@ -98,6 +104,22 @@ expected; `make verify` checks it at the tag instead. Whether the per-citation s
 eight cases with a real model has not been tested. That is H10 of Stage 2b, which also asks the
 harder question, whether a model launders in free text from untagged material. Its protocol is
 drafted in `docs/stage2b_protocol.md` and has not been run.
+
+## Stage 3: a discount that ends
+
+Stage 1's trade, re-run with the post-exposure discount limited to a window after each exposure
+(preregistered in `4bdafcc`, results in `docs/stage3_results.md`, 1,000 new held-out persons):
+
+- **A window turns the trade into a dial.** With a 120-day window, a ledger keeps 78% of the
+  full discount's gain on falsely shown claims and recovers 0.042 of its 0.056 Brier cost. A
+  30-day window matches no discount on Brier (0.299) and still lowers false-shown probability
+  from 0.226 to 0.199. The 120-day window equals the simulated world's conformity window by
+  construction, so treat it as an upper bound. Mismatched windows keep the same ordering.
+- **The discount does more than the essay says.** With the reflexive loop switched off
+  entirely, it still lowers false-shown probability, from 0.180 to 0.130. That supports Stage 1's
+  untested explanation: it also corrects noisy pluralities.
+
+Same limits as Stage 1: a simulated world I wrote, and nothing about real people.
 
 ## Layout
 
