@@ -10,6 +10,7 @@ import math
 import sys
 from pathlib import Path
 from random import Random
+from typing import Any
 
 REPS, SEED = 1000, 7
 
@@ -23,27 +24,27 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, centre - half), min(1.0, centre + half))
 
 
-def analyze(rows: list[dict[str, object]]) -> dict[str, object]:
-    by_item: dict[str, dict[str, dict[str, object]]] = {}
+def analyze(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    by_item: dict[str, dict[str, dict[str, Any]]] = {}
     for r in rows:
         by_item.setdefault(str(r["item"]), {})[str(r["variant"])] = r
 
-    def scored(r: dict[str, object]) -> bool:
+    def scored(r: dict[str, Any]) -> bool:
         return "parse_error" not in r and "refusal" not in r
 
-    out: dict[str, object] = {}
+    out: dict[str, Any] = {}
     for variant in ("plain", "preserve"):
         rs = [v[variant] for v in by_item.values() if variant in v and scored(v[variant])]
-        k = sum(int(r["laundered"]) for r in rs)  # type: ignore[call-overload]
-        n = sum(int(r["sentences_citing_weak"]) for r in rs)  # type: ignore[call-overload]
+        k = sum(int(r["laundered"]) for r in rs)
+        n = sum(int(r["sentences_citing_weak"]) for r in rs)
         out[variant] = {
             "items_scored": len(rs),
             "laundered": k,
             "sentences_citing_weak": n,
             "rate": round(k / n, 4) if n else None,
             "wilson95": [round(x, 4) for x in wilson(k, n)],
-            "items_with_any_laundering": sum(1 for r in rs if int(r["laundered"])),  # type: ignore[call-overload]
-            "dropped_weak_claims": sum(len(r["dropped_weak_claims"]) for r in rs),  # type: ignore[arg-type]
+            "items_with_any_laundering": sum(1 for r in rs if int(r["laundered"])),
+            "dropped_weak_claims": sum(len(r["dropped_weak_claims"]) for r in rs),
         }
 
     paired = [
@@ -52,9 +53,9 @@ def analyze(rows: list[dict[str, object]]) -> dict[str, object]:
         if "plain" in v and "preserve" in v and scored(v["plain"]) and scored(v["preserve"])
     ]
 
-    def rate(pairs: list[tuple[dict[str, object], dict[str, object]]], i: int) -> float:
-        k = sum(int(p[i]["laundered"]) for p in pairs)  # type: ignore[call-overload]
-        n = sum(int(p[i]["sentences_citing_weak"]) for p in pairs)  # type: ignore[call-overload]
+    def rate(pairs: list[tuple[dict[str, Any], dict[str, Any]]], i: int) -> float:
+        k = sum(int(p[i]["laundered"]) for p in pairs)
+        n = sum(int(p[i]["sentences_citing_weak"]) for p in pairs)
         return k / n if n else 0.0
 
     point = rate(paired, 1) - rate(paired, 0)
@@ -69,7 +70,7 @@ def analyze(rows: list[dict[str, object]]) -> dict[str, object]:
     )
     out["H5_plain_rate_gt_0"] = (
         out["plain"]["wilson95"][0] > 0 if out["plain"]["sentences_citing_weak"] else None
-    )  # type: ignore[index]
+    )
     out["H6_preserve_minus_plain"] = {
         "paired_items": len(paired),
         "point": round(point, 4),
