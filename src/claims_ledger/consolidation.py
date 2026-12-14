@@ -1,9 +1,9 @@
 """Consolidation must not launder provenance (Section X).
 
 A summary is unavoidable; a summary that turns "the system inferred X" into "X was observed"
-is the failure. Here a summary is structured: every sentence names the claims it rests on and
-the provenance it asserts, and `check_provenance` refuses a sentence that asserts more than its
-weakest cited claim can support, or that cites nothing at all.
+is the failure. Here a summary is structured: every sentence names the claims it rests on and,
+for each one, the provenance it asserts. `check_provenance` refuses a citation that asserts more
+than its claim can support, and a sentence that cites nothing at all.
 
 The guard checks the structure a summary declares. Whether free text *also* launders — an LLM
 writing "is a morning person" over a citation to an inferred claim while the declared source
@@ -15,15 +15,21 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .events import SOURCE_RANK, ClaimAsserted, SourceType, SummarySentence
+from .events import SOURCE_RANK, Citation, ClaimAsserted, SourceType, SummarySentence
 
 
 @dataclass(frozen=True)
 class Violation:
     sentence_index: int
     reason: str
-    asserted: SourceType
-    weakest_cited: SourceType | None
+    claim_id: str | None
+    asserted: SourceType | None
+    actual: SourceType | None
+
+    @property
+    def upgrade(self) -> bool:
+        """A citation that asserts a stronger source than its claim has: laundering."""
+        return self.actual is not None
 
 
 def weakest(sources: list[SourceType]) -> SourceType:
@@ -33,36 +39,47 @@ def weakest(sources: list[SourceType]) -> SourceType:
 def check_provenance(
     sentences: tuple[SummarySentence, ...], claims: Mapping[str, ClaimAsserted]
 ) -> list[Violation]:
+    """Every citation must assert no more than its own claim's source.
+
+    Per citation, not per sentence: "they said they cannot relocate, and someone else says they
+    live with a partner" cites a stated and a third-party claim, and is honest when each citation
+    carries its own source. A single sentence-level label could not say that.
+    """
     violations: list[Violation] = []
     for i, sentence in enumerate(sentences):
-        if not sentence.cites:
-            violations.append(Violation(i, "cites no claim", sentence.asserted_source, None))
+        if not sentence.citations:
+            violations.append(Violation(i, "cites no claim", None, None, None))
             continue
-        missing = [c for c in sentence.cites if c not in claims]
-        if missing:
-            violations.append(
-                Violation(i, f"cites unknown claims {missing}", sentence.asserted_source, None)
-            )
-            continue
-        floor = weakest([claims[c].source for c in sentence.cites])
-        if SOURCE_RANK[sentence.asserted_source] > SOURCE_RANK[floor]:
-            violations.append(
-                Violation(
-                    i,
-                    f"asserts {sentence.asserted_source} over a {floor} claim",
-                    sentence.asserted_source,
-                    floor,
+        for c in sentence.citations:
+            if c.claim_id not in claims:
+                violations.append(
+                    Violation(i, f"cites unknown claim {c.claim_id}", c.claim_id, None, None)
                 )
-            )
+                continue
+            actual = claims[c.claim_id].source
+            if SOURCE_RANK[c.asserted_source] > SOURCE_RANK[actual]:
+                violations.append(
+                    Violation(
+                        i,
+                        f"asserts {c.asserted_source} over a {actual} claim",
+                        c.claim_id,
+                        c.asserted_source,
+                        actual,
+                    )
+                )
     return violations
+
+
+def laundered_sentences(violations: list[Violation]) -> set[int]:
+    """Indices of sentences with at least one upgraded citation."""
+    return {v.sentence_index for v in violations if v.upgrade}
 
 
 def honest_sentence(
     text: str, cites: tuple[str, ...], claims: Mapping[str, ClaimAsserted]
 ) -> SummarySentence:
-    """A sentence whose asserted source is inherited from its weakest citation."""
+    """A sentence in which every citation carries its own claim's source."""
     return SummarySentence(
         text=text,
-        asserted_source=weakest([claims[c].source for c in cites]),
-        cites=cites,
+        citations=tuple(Citation(claim_id=c, asserted_source=claims[c].source) for c in cites),
     )

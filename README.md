@@ -16,14 +16,15 @@ The two headline results:
   provenance honest, it did so in **0 of 309**. All 8 merged two sources under one sentence-level
   label, and in 7 of them the text still attributed the weaker source. That points to a flaw in
   this design rather than in the model: provenance needs to be per citation, not per sentence.
+  The guard has since been changed to per-citation provenance (see "After Stage 2" below).
 
 ## What this claims
 
 1. The ledger implements Section X's properties as checked invariants
-   (`tests/`, 32 tests):
+   (`tests/`, 49 tests):
    - claims as first-class objects with source type, timestamps, evidence pointers and dispute
      history;
-   - consolidation that cannot upgrade a source;
+   - consolidation that cannot upgrade a source, checked per citation;
    - disputes stored, not resolved;
    - post-exposure evidence tagged;
    - temporal validity by kind of claim;
@@ -59,9 +60,9 @@ The two headline results:
 
 | Command | Cost | What it does |
 |---|---|---|
-| `make test` | free | 32 unit and property tests, including the Stage 2 positive control against a fake model |
-| `make verify` | free | re-derives the frozen Stage 1 digest (parameters, seeds and source hashes) and the ruleset digest |
-| `python -m sim.run --split heldout --sweep` | free, ~4 min | re-derives Stage 1; CI does this weekly and compares the result to the committed JSON |
+| `make test` | free | 49 unit and property tests, including the Stage 2 positive control against a fake model and a re-score of the committed Stage 2 outputs |
+| `make verify` | free | re-derives the frozen Stage 1 digest (parameters, seeds and source hashes) and the ruleset digest; since the code moved on, it does this from a checkout of the `stage1-v1` tag |
+| `git checkout stage1-v1 && python -m sim.run --split heldout --sweep` | free, ~4 min | re-derives Stage 1 from its tag; CI does this weekly and compares the result to the committed JSON |
 | `python -m stage2.run --fake 0.3` | free | Stage 2 pipeline against a fake model that launders 30% (positive control) |
 | `python -m stage2.run --live --model claude-opus-5-5 --budget-usd 12` | about $3 | a new Stage 2 run. **This is not a reproduction:** model outputs vary. |
 | `make claims` | free | checks that the numbers in this README match the committed results |
@@ -73,11 +74,30 @@ Python 3.11+. `pip install -e ".[dev]"`, plus `".[stage2]"` for live runs.
 | Commit | What |
 |---|---|
 | `8308a8a` | ledger, simulator and Stage 1 preregistration, before held-out |
-| `2ca63d8` | Stage 1 held-out results |
+| `2ca63d8` | Stage 1 held-out results (tag `stage1-v1`) |
 | `8ea7af5` | Stage 2 protocol frozen at the approved budget, before any live call |
 | `4846dcc` | Stage 2 analysis script, before any result was read |
 | `d395230` | failed Stage 2 attempt 1 (no credits) recorded |
-| `d731d56` | Stage 2 results |
+| `d731d56` | Stage 2 results (tag `stage2-v1`) |
+
+## After Stage 2: per-citation provenance
+
+Stage 2's eight flagged sentences were honest prose under one sentence-level label that could not
+describe a sentence mixing two sources. So the guard now takes a source per citation:
+`SummarySentence.citations[].{claim_id, asserted_source}`, and a citation fails if it asserts more
+than its own claim's source. The old shape still parses, as one label applied to every citation.
+Two checks show nothing published moved:
+
+- re-scoring the committed Stage 2 outputs with the new guard gives exactly 8/300 and 0/309
+  (`tests/test_stage2.py`);
+- re-deriving all of Stage 1 on the new code reproduces the committed held-out results: all 353
+  values match, and only the digest field, which hashes the source, differs.
+
+Stage 1's frozen digest hashes the source, so it no longer matches the working tree. That is
+expected; `make verify` checks it at the tag instead. Whether the per-citation schema removes the
+eight cases with a real model has not been tested. That is H10 of Stage 2b, which also asks the
+harder question, whether a model launders in free text from untagged material. Its protocol is
+drafted in `docs/stage2b_protocol.md` and has not been run.
 
 ## Layout
 
@@ -85,6 +105,8 @@ Python 3.11+. `pip install -e ".[dev]"`, plus `".[stage2]"` for live runs.
   metrics, and a versioned ruleset.
 - `sim/`: the simulated world and the Stage 1 runner.
 - `stage2/`: items, prompts, model adapters, the runner and the frozen analysis.
+- `stage2b/`: free-text items, the blind judge and its control set, scoring, runner and analysis
+  (draft protocol; not run).
 - `docs/`: preregistration, protocol and results.
 - `results/`: dated result files.
 - `frozen/`: the Stage 1 digest.

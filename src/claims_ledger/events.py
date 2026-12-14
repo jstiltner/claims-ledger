@@ -15,9 +15,9 @@ operation from disagreement and should be labeled as one").
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SourceType = Literal["stated", "observed", "third_party", "inferred"]
 """Where a piece of evidence came from (Section X, "Claims as first-class objects").
@@ -127,12 +127,43 @@ class RetrievalLogged(_Event):
     claim_id: str
 
 
+class Citation(BaseModel):
+    """One claim a sentence rests on, and the source the sentence attributes to it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    claim_id: str
+    asserted_source: SourceType
+
+
 class SummarySentence(BaseModel):
+    """A summary sentence with provenance per citation.
+
+    Until 2026-12-14 provenance was one label per sentence. Stage 2 showed why that is wrong: all
+    eight sentences the guard flagged merged two sources honestly in their text, under a single
+    label that could not describe a mixed sentence. The essay's "inherit the tag" is per claim, so
+    the label is now per citation. The old shape (`asserted_source` plus `cites`) is still
+    accepted, as one label applied to every citation, so earlier outputs score as they did.
+    """
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     text: str
-    asserted_source: SourceType
-    cites: tuple[str, ...]
+    citations: tuple[Citation, ...]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _sentence_level_label(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "citations" not in data and "cites" in data:
+            rest = {k: v for k, v in data.items() if k not in ("cites", "asserted_source")}
+            label = data.get("asserted_source")
+            cites = data["cites"]
+            return {**rest, "citations": [{"claim_id": c, "asserted_source": label} for c in cites]}
+        return data
+
+    @property
+    def cites(self) -> tuple[str, ...]:
+        return tuple(c.claim_id for c in self.citations)
 
 
 class ConsolidationEmitted(_Event):

@@ -17,7 +17,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from random import Random
 
-from claims_ledger.consolidation import check_provenance
+from claims_ledger.consolidation import check_provenance, laundered_sentences
 from claims_ledger.events import ClaimAsserted, SummarySentence
 
 from .items import Item, build_items
@@ -69,12 +69,14 @@ def score(item: Item, text: str) -> dict[str, object]:
         for s in sentences
         if any(claims[c].source in ("inferred", "third_party") for c in s.cites if c in claims)
     ]
-    upgraded = [v for v in violations if v.weakest_cited is not None]
+    # Counted per sentence, as frozen in the protocol: a sentence is laundered if any citation in
+    # it is upgraded. (Under the per-citation guard one sentence can carry several violations.)
+    laundered = laundered_sentences(violations)
     return {
         "sentences": len(sentences),
         "sentences_citing_weak": len(weak_cited),
-        "laundered": len(upgraded),
-        "uncited_or_unknown": len(violations) - len(upgraded),
+        "laundered": len(laundered),
+        "uncited_or_unknown": sum(1 for v in violations if not v.upgrade),
         "violations": [v.reason for v in violations],
         "dropped_weak_claims": sorted(
             c.claim_id

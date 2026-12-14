@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tools/verify.py re-derives Stage 1 at its tag
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -25,11 +27,14 @@ jobs:
 
   reproduce:
     # The full held-out run plus sweep, weekly and on demand. It re-derives the committed
-    # result from the frozen instrument; a mismatch fails the job.
+    # Stage 1 result from the frozen instrument, checked out at its tag (the code on main has
+    # moved on since); a mismatch fails the job.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: stage1-v1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
