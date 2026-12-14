@@ -34,6 +34,7 @@ PRICES = {
 # Planning assumptions for --dry-run: output includes adaptive thinking at medium effort.
 ASSUMED_OUTPUT_TOKENS = 1500
 MAX_TOKENS = 8000
+LF = chr(10)
 ORDER_SEED = 2026
 
 
@@ -152,6 +153,11 @@ def main(argv: list[str] | None = None) -> int:
     price_in, price_out = PRICES.get(model.name, (0.0, 0.0))
     spent = 0.0
     rows: list[dict[str, object]] = []
+    # Rows are written as they complete, so a failure mid-run keeps every finished call.
+    sink = None
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        sink = args.out.open("w", encoding="utf-8", newline=LF)
     for item, variant, prompt in prompts:
         if args.live and args.budget_usd is not None:
             worst = (len(prompt) // 4 + 300) / 1e6 * price_in + MAX_TOKENS / 1e6 * price_out
@@ -169,17 +175,17 @@ def main(argv: list[str] | None = None) -> int:
                 "raw": out.text,
             }
         )
+        if sink:
+            sink.write(json.dumps(rows[-1]) + LF)
+            sink.flush()
 
     report = {
         "model": model.name,
         "spent_usd": round(spent, 4),
         "by_variant": {v: summarize([r for r in rows if r["variant"] == v]) for v in VARIANTS},
     }
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        with args.out.open("w", encoding="utf-8", newline="\n") as f:
-            for r in rows:
-                f.write(json.dumps(r) + "\n")
+    if sink:
+        sink.close()
     print(json.dumps(report, indent=2))
     return 0
 

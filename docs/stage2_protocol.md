@@ -83,3 +83,14 @@ reported token usage at those prices. A live run stops before any call that coul
    - **No prediction is made about magnitude.** A rate near zero is a reportable result: it would
      mean a capable model given explicit tags does not launder them, and that the hard case is
      free text, which this protocol does not score.
+
+## Run log
+
+- **2026-12-14, attempt 1.** Started with the research-loop/GCL key at the frozen settings. The
+  API returned `400 credit balance is too low`, and the runner exited. At that time the runner
+  wrote rows only at the end, so no rows were saved and the number of completed calls cannot be
+  confirmed from the run's own output. A credit-balance rejection normally comes on the first
+  request, so the expected spend is $0, but that is not verified. The same rejection came back
+  for one-token probe calls on every other local key (arbiter, famfun, localbrushes,
+  jasonstiltner2026). No result exists, nothing was scored, and the frozen protocol is unchanged.
+  The runner now writes each row as it completes; that is a file-handling change only.
