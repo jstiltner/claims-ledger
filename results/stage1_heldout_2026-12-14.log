@@ -1,0 +1,11 @@
+ruleset 2026-12-14.1  frozen digest 89f69b5628ffba64
+  sweep p_conform_behavior=0.0 done
+  sweep p_conform_behavior=0.3 done
+  sweep p_conform_behavior=0.6 done
+  sweep p_conform_behavior=0.9 done
+  sweep p_conform_truth=0.0 done
+  sweep p_conform_truth=0.1 done
+  sweep p_conform_truth=0.5 done
+  sweep reliability_spread=0.0 done
+  sweep reliability_spread=0.1 done
+  sweep reliability_spread=0.25 done
