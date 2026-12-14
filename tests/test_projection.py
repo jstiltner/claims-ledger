@@ -6,7 +6,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from claims_ledger import ARMS, Ledger, project
-from claims_ledger.config import replace
+from claims_ledger.config import Arm, replace
 
 from .conftest import CLASSES, DOMAINS
 
@@ -117,3 +117,37 @@ def test_age_relaxes_a_drifting_claim_toward_the_prior(ledger: Ledger) -> None:
     ledger.record_evidence(1, "rhythm", "morning", "observed", "r1")
     assert p(ledger, now=2) > p(ledger, now=400) > 1 / 3
     assert p(ledger, arm=replace(C, temporal=False), now=400) == p(ledger, now=1)
+
+
+def _windowed(days: float) -> Arm:
+    return replace(C, name=f"C_window_{days:g}", post_exposure_window_days=days)
+
+
+def test_windowed_discount_applies_only_inside_the_window(ledger: Ledger) -> None:
+    ledger.record_evidence(1, "rhythm", "morning", "inferred", "r1")
+    ledger.expose(2, "p:rhythm=morning", "decision")
+    ledger.record_evidence(5, "rhythm", "morning", "observed", "r2")  # 3 days after exposure
+    inside = p(ledger, arm=_windowed(10), now=6)
+    assert inside == p(ledger, now=6)  # same as C: discounted
+    assert inside < p(ledger, arm=ARMS["B_ledger_unmarked"], now=6)
+
+
+def test_support_after_the_window_counts_in_full(ledger: Ledger) -> None:
+    ledger.record_evidence(1, "rhythm", "morning", "inferred", "r1")
+    ledger.expose(2, "p:rhythm=morning", "decision")
+    ledger.record_evidence(50, "rhythm", "morning", "observed", "r2")  # 48 days after
+    after = p(ledger, arm=_windowed(10), now=51)
+    assert after == p(ledger, arm=ARMS["B_ledger_unmarked"], now=51)
+    assert after > p(ledger, now=51)  # C still discounts it
+
+
+def test_a_new_exposure_restarts_the_window(ledger: Ledger) -> None:
+    ledger.record_evidence(1, "rhythm", "morning", "inferred", "r1")
+    ledger.expose(2, "p:rhythm=morning", "decision")
+    ledger.expose(45, "p:rhythm=morning", "decision")
+    ledger.record_evidence(50, "rhythm", "morning", "observed", "r2")  # 5 days after the second
+    assert p(ledger, arm=_windowed(10), now=51) == p(ledger, now=51)
+
+
+def test_stage1_arms_have_no_window() -> None:
+    assert all(arm.post_exposure_window_days is None for arm in ARMS.values())

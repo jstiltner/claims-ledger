@@ -13,7 +13,9 @@ from typing import Literal
 
 from .events import SourceType, TemporalClass
 
-RULESET_VERSION = "2026-12-14.1"
+# .1: Stage 1 (tag stage1-v1). .2: adds Arm.post_exposure_window_days for Stage 3; every
+# existing arm keeps the default, so Stage 1's arms behave identically.
+RULESET_VERSION = "2026-12-14.2"
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,10 @@ class Arm:
     dispute_mode: Literal["append", "overwrite"]
     """append: a dispute is a stated contradicting root, and stays in the history.
     overwrite: a dispute erases the claim's support (a mutable profile field being edited)."""
+    post_exposure_window_days: float | None = None
+    """If set, the discount applies only to support arriving within this many days of the
+    claim's most recent exposure; later support is full weight again. None (every Stage 1 arm)
+    discounts all post-exposure support for good. Added for Stage 3, 2026-12-14."""
 
 
 ARMS: dict[str, Arm] = {

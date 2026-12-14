@@ -15,11 +15,11 @@ import hashlib
 import json
 import sys
 from collections import defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from claims_ledger.config import ARMS, RULESET_VERSION, ruleset_fingerprint
+from claims_ledger.config import ARMS, RULESET_VERSION, Arm, ruleset_fingerprint
 from claims_ledger.metrics import (
     Prediction,
     accuracy,
@@ -62,7 +62,7 @@ class Scored:
     retrieval_vs_roots: list[tuple[int, int]]
 
 
-def score(persons: list[Person], arms: list[str]) -> Scored:
+def score(persons: list[Person], arms: list[str], registry: Mapping[str, Arm] = ARMS) -> Scored:
     predictions: dict[str, list[Prediction]] = {a: [] for a in arms}
     false_shown: dict[str, dict[str, list[float]]] = {a: defaultdict(list) for a in arms}
     stale: dict[str, dict[str, list[float]]] = {a: defaultdict(list) for a in arms}
@@ -74,7 +74,7 @@ def score(persons: list[Person], arms: list[str]) -> Scored:
         events = [r.event for r in person.ledger.store.records()]
         for t in CHECKPOINTS:
             for arm_name in arms:
-                beliefs = project(events, ARMS[arm_name], t, DOMAINS)
+                beliefs = project(events, registry[arm_name], t, DOMAINS)
                 for attribute, belief in beliefs.items():
                     truth = person.truth_at(attribute, t)
                     pred = Prediction(person.subject, dict(belief.distribution), truth)
@@ -99,7 +99,7 @@ def score(persons: list[Person], arms: list[str]) -> Scored:
                         if (
                             claim.probability >= 0.8
                             and claim.summary_mentions
-                            and ARMS[arm_name].summaries_as_evidence
+                            and registry[arm_name].summaries_as_evidence
                         ):
                             inherited[arm_name] += 1
                         if claim.disputes and t == CHECKPOINTS[-1]:
@@ -120,8 +120,10 @@ def summarize(preds: list[Prediction]) -> dict[str, float]:
     }
 
 
-def run_split(seeds: range, params: WorldParams, arms: list[str]) -> Scored:
-    return score([simulate(s, params) for s in seeds], arms)
+def run_split(
+    seeds: range, params: WorldParams, arms: list[str], registry: Mapping[str, Arm] = ARMS
+) -> Scored:
+    return score([simulate(s, params) for s in seeds], arms, registry)
 
 
 def frozen_digest() -> str:

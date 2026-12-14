@@ -140,6 +140,7 @@ def project(
 
     claims: dict[str, ClaimAsserted] = {}
     exposed_at: dict[str, float] = {}
+    exposures: dict[str, list[float]] = defaultdict(list)
     deleted_at: dict[str, float] = {}
     disputes: dict[str, list[Dispute]] = defaultdict(list)
     retrievals: dict[str, list[float]] = defaultdict(list)
@@ -152,6 +153,7 @@ def project(
             claims.setdefault(e.claim_id, e)
         elif isinstance(e, ClaimExposed):
             exposed_at.setdefault(e.claim_id, e.at)
+            exposures[e.claim_id].append(e.at)
         elif isinstance(e, DeletionRequested):
             deleted_at[e.claim_id] = e.at
         elif isinstance(e, DisputeRecorded):
@@ -199,7 +201,15 @@ def project(
             llr = ruleset.log_likelihood_ratio[item.source]
             exposed = exposed_at.get(cid(item.value))
             post = item.exposure_state == "post" and exposed is not None and exposed <= item.at
-            weight = llr * (arm.post_exposure_weight if (post and item.supports) else 1.0)
+            factor = 1.0
+            if post and item.supports:
+                factor = arm.post_exposure_weight
+                window = arm.post_exposure_window_days
+                if window is not None:
+                    last = max(x for x in exposures[cid(item.value)] if x <= item.at)
+                    if item.at - last >= window:
+                        factor = 1.0
+            weight = llr * factor
             unit = _Unit(
                 item.value,
                 weight if item.supports else -weight,
