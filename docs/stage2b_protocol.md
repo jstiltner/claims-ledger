@@ -1,9 +1,9 @@
-# Stage 2b protocol (DRAFT, not frozen): does a model launder provenance in free text?
+# Stage 2b protocol (frozen 2026-12-14): does a model launder provenance in free text?
 
-**Status, 2026-12-14:** draft. No live call has been made. The protocol is frozen in a commit
-only after Jason approves a budget and decides who labels the judge-validation sentences (J2).
-The hypotheses, gates, scoring rule and analysis code (`stage2b/score.py`,
-`stage2b/analyze.py`) are written now, before any output exists.
+**Status, 2026-12-14:** frozen. Jason approved a $20 budget and chose to label the
+judge-validation sentences (J2) himself. This commit records both decisions and is made **before
+any live call**. The hypotheses, gates, scoring rule and analysis code (`stage2b/score.py`,
+`stage2b/analyze.py`) were committed earlier, in `41a3180`, before any output existed.
 
 ## Question
 
@@ -115,15 +115,14 @@ which would put the real cost nearer $9–10. Each phase runs under its own `--b
 the runner stops before any call whose worst case could cross that cap. Prices are the same table
 Stage 2 used.
 
-## Decisions needed at approval
+## Decisions at approval
 
-1. **Budget.** $20 total, split across the phase caps above.
-2. **Who labels J2.**
-   - Recommended: **Jason**, about 30–40 minutes for 100 sentences. A human labeler is
-     independent of the judge.
-   - Alternative: **Claude in this session.** That is cheaper but not independent: the labeler
-     and the judge are the same model family. If chosen, J2 is reported as agreement with a
-     same-family annotator, and the judge-error correction is labeled accordingly.
+1. **Budget:** $20 total, with the phase caps above.
+2. **J2 labeler:** Jason, who is independent of the judge. He labels from the sheet the
+   `calibrate` phase writes and does not see the judge's output. The completed labels are
+   committed before `confirm` runs.
+3. **Order:** `control` and `percitation` (H10 does not use the judge) run first, then
+   `calibrate`. `confirm` runs only after J1 and J2 pass.
 
 ## What this cannot show
 
